@@ -138,24 +138,77 @@ class FactCheckerAgent:
         
         return errors
     
+    def validate_no_numbers_in_assessments(self, rationale: str, symbol: str) -> List[str]:
+        """
+        Check if LLM wrote numbers in assessment sections (where only qualitative descriptions should be)
+        This is the NEW validation for the updated prompt format
+
+        Returns:
+            List of errors if numbers found in assessment text
+        """
+        errors = []
+
+        try:
+            import re
+
+            # Look for assessment sections that should be qualitative only
+            # Pattern: "**Your ... Assessment**" followed by text (not a table)
+            assessment_pattern = r'\*\*Your (?:Position Assessment|Technical Analysis|Overall Fundamental Assessment)\*\*[:\s]*(?:\(.*?\))?\s*\n((?:(?!\*\*|^\|).)*)'
+            assessment_sections = re.findall(assessment_pattern, rationale, re.MULTILINE | re.DOTALL | re.IGNORECASE)
+
+            for idx, section_text in enumerate(assessment_sections):
+                # Clean up the text (first 300 chars to check)
+                sample = section_text[:300].strip()
+                if not sample:
+                    continue
+
+                # Check for numbers that shouldn't be there
+                # Allow: ordinal numbers (1st, 2nd), years (2024, 2025)
+                # Disallow: prices ($123), percentages (45.6%), ratios (2.5), large numbers
+
+                # Check for dollar amounts
+                if re.search(r'\$\d+', sample):
+                    errors.append(f"Assessment section {idx + 1} contains dollar amounts (should be qualitative only)")
+
+                # Check for percentages
+                if re.search(r'\d+\.?\d*\s*%', sample):
+                    errors.append(f"Assessment section {idx + 1} contains percentages (should be qualitative only)")
+
+                # Check for decimal numbers (like P/E ratios, margins)
+                if re.search(r'\b\d+\.\d+\b', sample):
+                    errors.append(f"Assessment section {idx + 1} contains decimal numbers (should be qualitative only)")
+
+                # Check for metric values being stated (e.g., "P/E of 294", "margin is 5.31%")
+                if re.search(r'(?:P/E|PE|ratio|margin|growth|return).*?(?:of|is|at)?\s+\d+', sample, re.IGNORECASE):
+                    errors.append(f"Assessment section {idx + 1} states metric values (should reference metrics by name only)")
+
+        except Exception as e:
+            logger.error(f"Error checking for numbers in assessments: {e}")
+
+        return errors
+
     def check_research_output(self, symbol: str, research_result: Dict[str, Any], all_data: Dict[str, Any]) -> Dict[str, Any]:
         """
         Validate a research output against actual data
-        
+
         Returns:
             Dict with validation results and hallucination score
         """
         rationale = research_result.get("rationale", "")
         target_price = research_result.get("target_price", 0)
         decision = research_result.get("decision", "")
-        
+
         validation_errors = []
-        
-        # 1. Validate price claims
+
+        # 1. NEW: Check for numbers in assessment sections (should be qualitative only)
+        assessment_errors = self.validate_no_numbers_in_assessments(rationale, symbol)
+        validation_errors.extend(assessment_errors)
+
+        # 2. Validate price claims
         price_errors = self.validate_price_claims(rationale, symbol, all_data)
         validation_errors.extend(price_errors)
-        
-        # 2. Validate metrics claims
+
+        # 3. Validate metrics claims
         metrics_errors = self.validate_metrics_claims(rationale, symbol, all_data)
         validation_errors.extend(metrics_errors)
         
