@@ -513,6 +513,41 @@ CRITICAL: Write AT LEAST 500 words total across all sections. DO NOT write any n
                         target_price = actual_current_price * 0.9
                     else:
                         target_price = actual_current_price * 1.05
+
+            # CRITICAL FIX: Validate decision is consistent with target price
+            if actual_current_price > 0:
+                price_change_pct = ((target_price - actual_current_price) / actual_current_price) * 100
+
+                # Check for illogical combinations and correct them
+                if decision == "BUY MORE" and price_change_pct < -5:
+                    logger.warning(f"⚠️  Illogical recommendation for {symbol}: BUY MORE but target ${target_price:.2f} is {price_change_pct:.1f}% below current ${actual_current_price:.2f}")
+                    # Correct the decision based on target price
+                    if price_change_pct < -15:
+                        decision = "SELL"
+                        logger.info(f"✅ Corrected to SELL (target {price_change_pct:.1f}% below current)")
+                    elif price_change_pct < -5:
+                        decision = "TRIM POSITION"
+                        logger.info(f"✅ Corrected to TRIM POSITION (target {price_change_pct:.1f}% below current)")
+                    else:
+                        decision = "HOLD"
+                        logger.info(f"✅ Corrected to HOLD (target {price_change_pct:.1f}% below current)")
+
+                elif decision == "SELL" and price_change_pct > 10:
+                    logger.warning(f"⚠️  Illogical recommendation for {symbol}: SELL but target ${target_price:.2f} is {price_change_pct:.1f}% above current ${actual_current_price:.2f}")
+                    # Correct the decision based on target price
+                    if price_change_pct > 20:
+                        decision = "BUY MORE"
+                        logger.info(f"✅ Corrected to BUY MORE (target {price_change_pct:.1f}% above current)")
+                    elif price_change_pct > 10:
+                        decision = "HOLD"
+                        logger.info(f"✅ Corrected to HOLD (target {price_change_pct:.1f}% above current)")
+
+                elif decision == "TRIM POSITION" and price_change_pct > 15:
+                    logger.warning(f"⚠️  Illogical recommendation for {symbol}: TRIM POSITION but target ${target_price:.2f} is {price_change_pct:.1f}% above current ${actual_current_price:.2f}")
+                    decision = "BUY MORE"
+                    logger.info(f"✅ Corrected to BUY MORE (significant upside to target)")
+
+                logger.info(f"Final decision for {symbol}: {decision} with target ${target_price:.2f} ({price_change_pct:+.1f}% from current ${actual_current_price:.2f})")
             
             # Clean up and validate the rationale
             rationale = output.strip()
@@ -528,10 +563,25 @@ CRITICAL: Write AT LEAST 500 words total across all sections. DO NOT write any n
 
             if all_warnings:
                 logger.warning(f"Analysis issues detected for {symbol}: {', '.join(all_warnings)}")
-                # Add warning to rationale
+
+                # Add specific corrections for P/E confusion
+                pe_confusion_warnings = [w for w in hallucination_warnings if "Confused P/E with Forward P/E" in w]
+                if pe_confusion_warnings:
+                    # Extract correct P/E values
+                    actual_pe = company.get('financial_metrics', {}).get('pe_ratio', 'N/A')
+                    actual_forward_pe = company.get('financial_metrics', {}).get('forward_pe', 'N/A')
+
+                    rationale += f"\n\n⚠️ **DATA CORRECTION REQUIRED**: The analysis incorrectly used Forward P/E ({actual_forward_pe}) when stating P/E Ratio. " \
+                                f"The correct values are:\n" \
+                                f"- **P/E Ratio (Trailing)**: {actual_pe}\n" \
+                                f"- **Forward P/E**: {actual_forward_pe}\n" \
+                                f"These are DIFFERENT metrics. Please interpret valuation accordingly."
+
+                # Add generic warning for other issues
+                other_warnings = [w for w in hallucination_warnings if "Confused P/E with Forward P/E" not in w]
                 if prose_number_warnings:
                     rationale += "\n\n⚠️ WARNING: LLM wrote numbers in prose sections (violates no-numbers rule)."
-                if hallucination_warnings:
+                if other_warnings:
                     rationale += "\n\n⚠️ Note: Some data discrepancies detected during analysis validation."
 
             # Check if rationale is too short (likely an error)
