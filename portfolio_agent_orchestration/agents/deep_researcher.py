@@ -204,10 +204,10 @@ You MUST provide a comprehensive investment analysis with the following structur
 
 **1. CURRENT POSITION REVIEW**
 
-ALL DATA IS PRE-FILLED BELOW - DO NOT REPEAT ANY NUMBERS IN YOUR ASSESSMENT:
+**CRITICAL INSTRUCTION: The data below is PRE-FILLED. DO NOT write ANY numbers in your assessment. Use only qualitative descriptions.**
 
-| Position Metric | Exact Value |
-|----------------|-------------|
+| Position Metric | Value (Pre-filled - Accurate) |
+|----------------|-------------------------------|
 | Shares Owned | {shares} |
 | Average Cost per Share | ${avg_cost} |
 | Current Price per Share | ${current_price} |
@@ -217,42 +217,54 @@ ALL DATA IS PRE-FILLED BELOW - DO NOT REPEAT ANY NUMBERS IN YOUR ASSESSMENT:
 | Unrealized Return (%) | {((current_price/avg_cost - 1) * 100):.1f}% |
 | Position Status | {"PROFITABLE" if current_price > avg_cost else "LOSS"} |
 
-**Your Position Assessment** (Write interpretation ONLY - do NOT write any numbers):
-[Assess whether this is a winning or losing trade, and discuss position size relative to risk. Use phrases like "strong gain", "modest profit", "significant loss" instead of repeating the percentages above.]
+**Your Position Assessment** (Qualitative interpretation ONLY - NO numbers allowed):
+[Assess the position using ONLY qualitative terms:
+- Instead of "up 65%", write "strong unrealized gain"
+- Instead of "$12,000 profit", write "meaningful profit"
+- Instead of "10 shares", write "small position"
+- Discuss whether this is a winning/losing trade and position size relative to risk]
 
 **2. TECHNICAL ANALYSIS**
 
-The following data is PRE-FILLED - do NOT modify these numbers, ONLY write your analysis below:
+**CRITICAL INSTRUCTION: The data below is PRE-FILLED and accurate. DO NOT write ANY numbers in your analysis. Use only qualitative descriptions.**
 
-- Current Price: ${current_price}
-- Year-to-Date Return: {historical.get('metrics', {}).get('ytd_return_pct', 'N/A')}%
-- 6-Month Return: {historical.get('metrics', {}).get('period_return_pct', 'N/A')}%
-- Price Trend: {historical.get('trends', {}).get('trend', 'Unknown')}
-- 52-Week Range: ${historical.get('metrics', {}).get('fifty_two_week_low', 'N/A')} to ${historical.get('metrics', {}).get('fifty_two_week_high', 'N/A')}
-- Position in Range: {((current_price - historical.get('metrics', {}).get('fifty_two_week_low', 0)) / (historical.get('metrics', {}).get('fifty_two_week_high', 1) - historical.get('metrics', {}).get('fifty_two_week_low', 0)) * 100):.0f}% of 52-week range
+| Technical Metric | Value (Pre-filled - Accurate) |
+|-----------------|------------------------------|
+| Current Price | ${current_price} |
+| Year-to-Date Return | {historical.get('metrics', {}).get('ytd_return_pct', 'N/A')}% |
+| 6-Month Return | {historical.get('metrics', {}).get('period_return_pct', 'N/A')}% |
+| Price Trend | {historical.get('trends', {}).get('trend', 'Unknown')} |
+| 52-Week Low | ${historical.get('metrics', {}).get('fifty_two_week_low', 'N/A')} |
+| 52-Week High | ${historical.get('metrics', {}).get('fifty_two_week_high', 'N/A')} |
+| Position in Range | {((current_price - historical.get('metrics', {}).get('fifty_two_week_low', 0)) / (historical.get('metrics', {}).get('fifty_two_week_high', 1) - historical.get('metrics', {}).get('fifty_two_week_low', 0)) * 100):.0f}% of 52-week range |
 
-**Your Technical Analysis** (Write your interpretation WITHOUT repeating the numbers above):
-[Analyze the technical position based on the data shown above]
+**Your Technical Analysis** (Qualitative interpretation ONLY - NO numbers allowed):
+[Analyze the technical position using ONLY qualitative terms:
+- Instead of "up 42%", write "strong performance"
+- Instead of "trading at $187", write "trading well above recent lows"
+- Instead of "78% of range", write "positioned in upper portion of trading range"
+- Describe momentum, trend strength, and positioning without citing specific numbers]
 
-**3. FUNDAMENTAL STRENGTH** (MANDATORY: COPY THESE EXACT NUMBERS FROM SECTION 3 TABLE)
+**3. FUNDAMENTAL STRENGTH**
 
-**YOU MUST COPY-PASTE FROM THE TABLE IN SECTION 3 ABOVE. DO NOT TYPE NUMBERS FROM MEMORY.**
+**CRITICAL INSTRUCTION: The table below contains PRE-FILLED values from yfinance. DO NOT modify, retype, or copy these numbers. They are already correct. Your ONLY job is to write qualitative assessments in the third column.**
 
-| Metric | Exact Value from Section 3 Table | Your Assessment |
-|--------|----------------------------------|-----------------|
-| P/E Ratio (Trailing) | {company.get('financial_metrics', {}).get('pe_ratio', 'N/A')} | [Is this high/low vs industry?] |
-| Forward P/E | {company.get('financial_metrics', {}).get('forward_pe', 'N/A')} | [Expected valuation change] |
-| Revenue Growth | {revenue_growth_str} | [Strong/weak growth?] |
-| Profit Margin | {company.get('financial_metrics', {}).get('profit_margin', 'N/A')}% | [Profitable or not?] |
-| Debt/Equity Ratio | {company.get('financial_metrics', {}).get('debt_to_equity', 'N/A')} | [Financial health?] |
-| Total Cash | ${company.get('financial_metrics', {}).get('total_cash_millions', 'N/A')}M | [Runway if unprofitable?] |
+| Metric | Value (from yfinance - DO NOT MODIFY) | Your Assessment (qualitative only, NO numbers) |
+|--------|--------------------------------------|------------------------------------------------|
+| P/E Ratio (Trailing) | {company.get('financial_metrics', {}).get('pe_ratio', 'N/A')} | [Your qualitative assessment - e.g., "elevated", "reasonable", "low"] |
+| Forward P/E | {company.get('financial_metrics', {}).get('forward_pe', 'N/A')} | [Your qualitative assessment - e.g., "compression expected", "expansion expected"] |
+| Revenue Growth | {revenue_growth_str} | [Your qualitative assessment - e.g., "strong", "weak", "declining"] |
+| Profit Margin | {company.get('financial_metrics', {}).get('profit_margin', 'N/A')}% | [Your qualitative assessment - e.g., "healthy", "compressed", "strong"] |
+| Debt/Equity Ratio | {company.get('financial_metrics', {}).get('debt_to_equity', 'N/A')} | [Your qualitative assessment - e.g., "conservative", "elevated", "manageable"] |
+| Total Cash | ${company.get('financial_metrics', {}).get('total_cash_millions', 'N/A')}M | [Your qualitative assessment - e.g., "ample liquidity", "limited runway"] |
 
-**CRITICAL VALIDATION:**
-- Is your P/E Ratio value the SAME as in Section 3 Table? YES/NO: ____
-- Is your Forward P/E value DIFFERENT from P/E Ratio? YES/NO: ____
-- Did you confuse Total Cash with any price metric? YES/NO: ____
+**IMPORTANT**:
+- The "Value" column is already filled with correct data from yfinance
+- You must ONLY write in the "Your Assessment" column
+- DO NOT write ANY numbers in your assessment (use words like "high", "low", "strong", "weak")
+- DO NOT recopy or retype the values from the Value column
 
-**Overall Fundamental Assessment**: [Your interpretation - reference ONLY exact numbers shown in table above]
+**Overall Fundamental Assessment**: [Write your interpretation using ONLY qualitative descriptions. Reference metrics by name (e.g., "the P/E ratio", "revenue growth") but DO NOT write the actual numbers.]
 
 **4. ANALYST CONSENSUS** (Use provided data)
 - Recommendation: {company.get('financial_metrics', {}).get('recommendation', 'N/A')}
@@ -598,25 +610,35 @@ Target price of ${target_price} represents {((target_price/actual_current_price 
         # Strict system message to prevent hallucinations
         system_msg = SystemMessage(content="""You are a senior investment analyst with expertise in equity research.
 
-╔═══════════════════════════════════════════════════════════════╗
-║  ⚠️  ABSOLUTE PROHIBITION - VIOLATING THIS WILL FAIL YOU  ⚠️   ║
-║                                                               ║
-║  🚫 NEVER WRITE NUMBERS IN YOUR ANALYSIS TEXT 🚫              ║
-║                                                               ║
-║  ❌ FORBIDDEN: "YTD return of 13.25%"                         ║
-║  ❌ FORBIDDEN: "P/E ratio is 294"                             ║
-║  ❌ FORBIDDEN: "Current price $429.52"                        ║
-║  ❌ FORBIDDEN: "Total cash of $41,647M"                       ║
-║  ❌ FORBIDDEN: ANY numeric values in prose                    ║
-║                                                               ║
-║  ✅ REQUIRED: "YTD return shows strong performance"          ║
-║  ✅ REQUIRED: "Valuation multiple appears elevated"          ║
-║  ✅ REQUIRED: "Strong balance sheet with ample liquidity"    ║
-║  ✅ REQUIRED: Use descriptive words ONLY, NO numbers         ║
-║                                                               ║
-║  ALL NUMBERS ARE PRE-FILLED IN TABLES                        ║
-║  YOUR ONLY JOB: Write qualitative interpretations           ║
-╚═══════════════════════════════════════════════════════════════╝
+╔═════════════════════════════════════════════════════════════════════════╗
+║  ⚠️  CRITICAL RULE - VIOLATING THIS WILL CAUSE ANALYSIS REJECTION  ⚠️   ║
+║                                                                         ║
+║  🚫 ABSOLUTELY FORBIDDEN: WRITING ANY NUMBERS IN YOUR ANALYSIS 🚫       ║
+║                                                                         ║
+║  ❌ DO NOT WRITE: "YTD return of 13.25%"                               ║
+║  ✅ INSTEAD WRITE: "YTD return shows strong performance"               ║
+║                                                                         ║
+║  ❌ DO NOT WRITE: "P/E ratio is 294"                                   ║
+║  ✅ INSTEAD WRITE: "Valuation multiple appears significantly elevated" ║
+║                                                                         ║
+║  ❌ DO NOT WRITE: "Current price $429.52"                              ║
+║  ✅ INSTEAD WRITE: "Stock trades at current market levels"             ║
+║                                                                         ║
+║  ❌ DO NOT WRITE: "Total cash of $41,647M"                             ║
+║  ✅ INSTEAD WRITE: "Substantial cash position provides liquidity"      ║
+║                                                                         ║
+║  ❌ DO NOT WRITE: "Debt/Equity is 0.1708"                              ║
+║  ✅ INSTEAD WRITE: "Conservative capital structure with low leverage"  ║
+║                                                                         ║
+║  WHY THIS RULE EXISTS:                                                  ║
+║  - All numbers are PRE-FILLED in tables (100% accurate from yfinance)  ║
+║  - When you retype numbers, you make transcription errors               ║
+║  - You confuse similar metrics (P/E vs Forward P/E)                     ║
+║  - Your job is INTERPRETATION, not data entry                           ║
+║                                                                         ║
+║  YOUR ONLY JOB: Write qualitative assessments in the "Your Assessment" ║
+║  column. The "Value" column is already filled correctly.                ║
+╚═════════════════════════════════════════════════════════════════════════╝
 
 YOUR TASK: Write interpretation and analysis following the template format.
 
@@ -630,28 +652,23 @@ ABSOLUTELY CRITICAL FORMAT REQUIREMENTS:
 
 3. Then write all 8 sections with bold headers: **1. CURRENT POSITION REVIEW**, **2. TECHNICAL ANALYSIS**, etc.
 
-MANDATORY DATA REQUIREMENTS - CRITICAL TO PREVENT FIELD CONFUSION:
-1. **TABLE FORMAT**: The prompt contains DATA TABLES with LABEL | VALUE columns. You MUST:
-   - Read BOTH the label AND its corresponding value from the SAME ROW
-   - NEVER use a value from one row with a label from another row
-   - EXAMPLE: If table shows "| P/E Ratio | 292.19 |", write "P/E Ratio: 292.19" NOT "P/E Ratio: 132.57" (that's Forward P/E!)
+MANDATORY DATA REQUIREMENTS - CRITICAL TO PREVENT ERRORS:
 
-2. **COPY EXACTLY**: Use ONLY the specific numbers from the tables - copy them EXACTLY as shown
-   - Do NOT calculate, modify, round, or invent any numbers
-   - Do NOT use numbers from memory or previous analyses
-   - If a value says "N/A", write "N/A" - do NOT make up a number
+1. **ALL VALUES ARE PRE-FILLED**: Every table in the prompt has a "Value" column that is already filled with accurate data from yfinance. You MUST NOT modify, retype, or copy these values.
 
-3. **DISTINGUISH SIMILAR METRICS**:
-   - P/E Ratio ≠ Forward P/E (they are DIFFERENT metrics with DIFFERENT values)
-   - 52-Week Low ≠ Total Cash (completely unrelated metrics)
-   - YTD Return ≠ 6-Month Return (different time periods)
-   - Profit Margin % ≠ P/E Ratio (one is %, one is a ratio)
+2. **YOUR ONLY TASK**: Write qualitative assessments in the "Your Assessment" column. Use descriptive words ONLY:
+   - "elevated", "low", "reasonable" (NOT "294" or "132")
+   - "strong", "weak", "declining" (NOT "11.6%" or "-10%")
+   - "healthy", "compressed" (NOT "5.31%" or "0.1708")
+   - "ample", "limited" (NOT "$41,647M" or "$429.52")
 
-4. **EXACT FORMAT MATCHING**: When referencing data, COPY the exact format from the prompt
-   - If it says "13.25%" write "13.25%" not "13%" or "13.3%"
-   - If it says "292.19" write "292.19" not "292" or "292.2"
+3. **DISTINGUISH METRICS BY NAME**: When writing assessments, reference metrics by their name, not their value:
+   - ✅ "The P/E ratio appears elevated relative to industry peers"
+   - ❌ "The P/E ratio is 294.19" (DO NOT write the number)
+   - ✅ "Forward P/E suggests valuation compression expected"
+   - ❌ "Forward P/E is 132.57" (DO NOT write the number)
 
-5. **MINIMUM LENGTH**: Write AT LEAST 1000 words total across all sections
+4. **MINIMUM LENGTH**: Write AT LEAST 1000 words total across all sections, focusing on qualitative interpretation
 
 EXAMPLE OUTPUT FORMAT:
 **DECISION**: HOLD
@@ -663,25 +680,47 @@ EXAMPLE OUTPUT FORMAT:
 **DETAILED ANALYSIS**:
 
 **1. CURRENT POSITION REVIEW**
-[Your analysis using exact numbers from the prompt tables...]
+
+| Position Metric | Value (Pre-filled - Accurate) |
+|----------------|-------------------------------|
+| Shares Owned | 10.5 |
+| Average Cost per Share | $150.00 |
+| Current Price per Share | $175.50 |
+| Total Position Value | $1,842.75 |
+| Total Cost Basis | $1,575.00 |
+| Unrealized Gain/Loss (USD) | $267.75 |
+| Unrealized Return (%) | 17.0% |
+| Position Status | PROFITABLE |
+
+**Your Position Assessment**: The position demonstrates a solid unrealized gain, reflecting well-timed entry at favorable levels. The position size appears appropriate for a growth holding, providing meaningful exposure while maintaining manageable risk...
 
 **2. TECHNICAL ANALYSIS**
-[Your analysis copying exact values from Section 2 table...]
+
+| Technical Metric | Value (Pre-filled - Accurate) |
+|-----------------|------------------------------|
+| Current Price | $175.50 |
+| Year-to-Date Return | 23.5% |
+| 6-Month Return | 15.2% |
+| Price Trend | Bullish |
+| 52-Week Low | $120.00 |
+| 52-Week High | $189.00 |
+| Position in Range | 81% of 52-week range |
+
+**Your Technical Analysis**: The stock exhibits strong momentum characteristics, having posted impressive returns year-to-date. Trading in the upper portion of its annual range suggests sustained buying interest...
 
 **3. FUNDAMENTAL STRENGTH**
-| Metric | Value | Assessment |
-|--------|-------|------------|
-| P/E Ratio | [EXACT value from Section 3 table] | [Your analysis] |
-| Forward P/E | [DIFFERENT value from Section 3 table] | [Your analysis] |
-...
 
-... continue through section 8
+| Metric | Value (from yfinance - DO NOT MODIFY) | Your Assessment (qualitative only, NO numbers) |
+|--------|--------------------------------------|------------------------------------------------|
+| P/E Ratio (Trailing) | 28.5 | Valuation appears modestly elevated compared to historical averages but reasonable for a growth-oriented business |
+| Forward P/E | 24.2 | Expected earnings growth should compress the multiple, suggesting improving value proposition |
+| Revenue Growth | 18.5% | Demonstrates strong top-line expansion indicating robust market demand |
 
 CRITICAL WARNINGS:
-- If you confuse P/E Ratio with Forward P/E, the analysis will be REJECTED
-- If you use Total Cash as a price metric (like 52-week low), the analysis will be REJECTED
-- If you make up ANY numbers not in the prompt tables, the analysis will be REJECTED
-- You MUST complete the validation checkpoints in Section 3 (YES/NO questions)""")
+- DO NOT write ANY numbers in the "Your Assessment" column
+- The "Value" column is PRE-FILLED and correct - do not modify it
+- Reference metrics by NAME only in your assessments (e.g., "the P/E ratio" not "P/E of 28.5")
+- Write AT LEAST 1000 words total combining all assessment sections""")
         
         # User message
         user_msg = HumanMessage(content=prompt)
