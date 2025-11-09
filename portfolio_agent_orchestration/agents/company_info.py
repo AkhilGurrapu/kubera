@@ -85,26 +85,30 @@ class CompanyInfoAgent(BaseAgent):
         try:
             ticker = yf.Ticker(symbol)
             info = ticker.info
-            
+
+            # Extract raw values first for logging
+            raw_trailing_pe = info.get("trailingPE")
+            raw_forward_pe = info.get("forwardPE")
+
             metrics = {
                 # Valuation
-                "pe_ratio": info.get("trailingPE"),
-                "forward_pe": info.get("forwardPE"),
+                "pe_ratio": raw_trailing_pe,
+                "forward_pe": raw_forward_pe,
                 "peg_ratio": info.get("pegRatio"),
                 "price_to_book": info.get("priceToBook"),
                 "price_to_sales": info.get("priceToSalesTrailing12Months"),
-                
+
                 # Profitability
                 "profit_margin": info.get("profitMargins"),
                 "operating_margin": info.get("operatingMargins"),
                 "roe": info.get("returnOnEquity"),
                 "roa": info.get("returnOnAssets"),
-                
+
                 # Growth
                 "revenue_growth": info.get("revenueGrowth"),
                 "earnings_growth": info.get("earningsGrowth"),
                 "earnings_quarterly_growth": info.get("earningsQuarterlyGrowth"),
-                
+
                 # Financial Health
                 "total_cash": info.get("totalCash"),
                 "total_cash_millions": round(info.get("totalCash", 0) / 1_000_000, 1) if info.get("totalCash") else None,
@@ -114,27 +118,33 @@ class CompanyInfoAgent(BaseAgent):
                 "quick_ratio": info.get("quickRatio"),
                 "cash_per_share": info.get("totalCashPerShare"),
                 "beta": info.get("beta"),
-                
+
                 # Dividends
                 "dividend_yield": info.get("dividendYield"),
                 "payout_ratio": info.get("payoutRatio"),
-                
+
                 # Analyst Ratings
                 "target_price": info.get("targetMeanPrice"),
                 "recommendation": info.get("recommendationKey", "").upper(),
                 "number_of_analysts": info.get("numberOfAnalystOpinions"),
             }
-            
+
             # Clean up None values and format percentages
             for key, value in metrics.items():
                 if value is None:
                     metrics[key] = "N/A"
                 elif isinstance(value, float) and key in ["profit_margin", "operating_margin", "roe", "roa", "revenue_growth", "earnings_growth", "earnings_quarterly_growth", "dividend_yield", "payout_ratio"]:
                     metrics[key] = round(value * 100, 2)  # Convert to percentage
-            
+
+            # Log critical valuation metrics for debugging
             logger.info(f"Fetched financial metrics for {symbol}")
+            logger.debug(f"  {symbol} - Trailing P/E: {metrics.get('pe_ratio')}")
+            logger.debug(f"  {symbol} - Forward P/E: {metrics.get('forward_pe')}")
+            logger.debug(f"  {symbol} - Revenue Growth: {metrics.get('revenue_growth')}%")
+            logger.debug(f"  {symbol} - Debt/Equity: {metrics.get('debt_to_equity')}")
+
             return metrics
-            
+
         except Exception as e:
             logger.error(f"Error fetching financial metrics for {symbol}: {e}")
             return {}

@@ -169,9 +169,23 @@ class PortfolioAnalysisWorkflow:
             logger.info("\n🔍 STAGE 5: Fact Checking Research Outputs...")
             fact_check_results = self.fact_checker.validate_all_research(research_results, state)
             state["fact_check_results"] = fact_check_results
-            
+
+            # Apply auto-corrections to research results
+            corrections_applied = 0
+            for symbol, validation in fact_check_results.get("validation_results", {}).items():
+                if not validation["is_valid"] and "corrected_rationale" in validation:
+                    # Replace the rationale with the corrected version
+                    if symbol in research_results:
+                        research_results[symbol]["rationale"] = validation["corrected_rationale"]
+                        corrections_applied += 1
+                        logger.info(f"✅ Applied auto-corrections to {symbol} analysis")
+
+            if corrections_applied > 0:
+                logger.info(f"✅ Auto-corrected {corrections_applied} stock analysis outputs")
+                state["research_results"] = research_results  # Update with corrected versions
+
             if not fact_check_results["all_valid"]:
-                logger.warning(f"⚠️  Found {fact_check_results['total_errors']} potential hallucinations")
+                logger.warning(f"⚠️  Found {fact_check_results['total_errors']} potential hallucinations (auto-corrected {corrections_applied})")
             else:
                 logger.info("✅ All research outputs validated - no hallucinations detected")
             
