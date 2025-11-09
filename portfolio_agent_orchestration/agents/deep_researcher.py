@@ -630,28 +630,42 @@ ABSOLUTELY CRITICAL FORMAT REQUIREMENTS:
 
 3. Then write all 8 sections with bold headers: **1. CURRENT POSITION REVIEW**, **2. TECHNICAL ANALYSIS**, etc.
 
-MANDATORY DATA REQUIREMENTS - CRITICAL TO PREVENT FIELD CONFUSION:
-1. **TABLE FORMAT**: The prompt contains DATA TABLES with LABEL | VALUE columns. You MUST:
-   - Read BOTH the label AND its corresponding value from the SAME ROW
-   - NEVER use a value from one row with a label from another row
-   - EXAMPLE: If table shows "| P/E Ratio | 292.19 |", write "P/E Ratio: 292.19" NOT "P/E Ratio: 132.57" (that's Forward P/E!)
+MANDATORY DATA REQUIREMENTS - CRITICAL TO PREVENT FIELD CONFUSION AND HALLUCINATION:
 
-2. **COPY EXACTLY**: Use ONLY the specific numbers from the tables - copy them EXACTLY as shown
-   - Do NOT calculate, modify, round, or invent any numbers
-   - Do NOT use numbers from memory or previous analyses
-   - If a value says "N/A", write "N/A" - do NOT make up a number
+⚠️ ULTRA-CRITICAL DATA RULES (READ TWICE):
 
-3. **DISTINGUISH SIMILAR METRICS**:
-   - P/E Ratio ≠ Forward P/E (they are DIFFERENT metrics with DIFFERENT values)
-   - 52-Week Low ≠ Total Cash (completely unrelated metrics)
+1. **TABLES ARE PRE-FILLED**: In the prompt, ALL data tables already contain the EXACT values
+   - You MUST NOT modify, replace, or recalculate any values in the tables
+   - You MUST NOT "fill in" placeholders - there are NO placeholders
+   - Every metric already shows its correct value: "| P/E Ratio | 226.06 |" means P/E IS 226.06
+   - DO NOT change 226.06 to any other number - that IS the correct value from yfinance
+
+2. **YOUR ROLE**: You write ONLY qualitative assessments
+   - Write interpretations like "elevated", "compressed", "strong", "weak"
+   - NEVER repeat or write numeric values in your prose text
+   - Example WRONG: "The P/E ratio of 294 is high"
+   - Example CORRECT: "The valuation multiple appears elevated relative to sector peers"
+
+3. **COPY EXACTLY FROM PROMPT**: When you reference data in the table format for Section 3:
+   - Look at the prompt tables in Section 3
+   - The values shown there (like "P/E Ratio: 226.06") are FINAL and CORRECT
+   - Copy them EXACTLY as they appear - do NOT modify or recalculate
+   - If the prompt shows "| P/E Ratio | 226.06 |", your table MUST show exactly 226.06
+
+4. **DISTINGUISH SIMILAR METRICS** (Common Errors to Avoid):
+   - P/E Ratio (Trailing) ≠ Forward P/E (completely DIFFERENT values)
+   - 52-Week Low price ≠ Total Cash (different concepts entirely)
    - YTD Return ≠ 6-Month Return (different time periods)
-   - Profit Margin % ≠ P/E Ratio (one is %, one is a ratio)
+   - Profit Margin % ≠ P/E Ratio (different metrics)
+   - DO NOT use one metric's value for another metric's label
 
-4. **EXACT FORMAT MATCHING**: When referencing data, COPY the exact format from the prompt
-   - If it says "13.25%" write "13.25%" not "13%" or "13.3%"
-   - If it says "292.19" write "292.19" not "292" or "292.2"
+5. **ZERO TOLERANCE FOR INVENTED DATA**:
+   - If a value says "N/A" in the prompt, write "N/A" - do NOT make up a number
+   - Do NOT use numbers from memory, previous analyses, or general knowledge
+   - Do NOT calculate derived metrics unless explicitly shown in the prompt
+   - Every single number must be copied verbatim from the prompt tables
 
-5. **MINIMUM LENGTH**: Write AT LEAST 1000 words total across all sections
+6. **MINIMUM LENGTH**: Write AT LEAST 1000 words total across all sections
 
 EXAMPLE OUTPUT FORMAT:
 **DECISION**: HOLD
@@ -663,25 +677,41 @@ EXAMPLE OUTPUT FORMAT:
 **DETAILED ANALYSIS**:
 
 **1. CURRENT POSITION REVIEW**
-[Your analysis using exact numbers from the prompt tables...]
+
+The position shows [qualitative assessment - do NOT write numeric values here]...
 
 **2. TECHNICAL ANALYSIS**
-[Your analysis copying exact values from Section 2 table...]
+
+The technical picture suggests [qualitative assessment]...
 
 **3. FUNDAMENTAL STRENGTH**
-| Metric | Value | Assessment |
-|--------|-------|------------|
-| P/E Ratio | [EXACT value from Section 3 table] | [Your analysis] |
-| Forward P/E | [DIFFERENT value from Section 3 table] | [Your analysis] |
-...
+
+| Metric | Value (from yfinance - DO NOT MODIFY) | Your Assessment (qualitative only, NO numbers) |
+|--------|--------------------------------------|------------------------------------------------|
+| P/E Ratio (Trailing) | [Copy EXACT value from prompt Section 3] | [Your qualitative view: "elevated", "fair", etc.] |
+| Forward P/E | [Copy EXACT DIFFERENT value from Section 3] | [Your qualitative view] |
+| Revenue Growth | [Copy EXACT value from Section 3] | [Your qualitative view] |
+| Profit Margin | [Copy EXACT value from Section 3] | [Your qualitative view] |
+| Debt/Equity Ratio | [Copy EXACT value from Section 3] | [Your qualitative view] |
+| Total Cash | [Copy EXACT value from Section 3] | [Your qualitative view] |
+
+**Overall Fundamental Assessment**:
+
+[Write qualitative assessment WITHOUT repeating any numbers]
 
 ... continue through section 8
 
-CRITICAL WARNINGS:
-- If you confuse P/E Ratio with Forward P/E, the analysis will be REJECTED
-- If you use Total Cash as a price metric (like 52-week low), the analysis will be REJECTED
-- If you make up ANY numbers not in the prompt tables, the analysis will be REJECTED
-- You MUST complete the validation checkpoints in Section 3 (YES/NO questions)""")
+CRITICAL VALIDATION (You must pass these checks):
+- Did you copy values EXACTLY as shown in the prompt? YES/NO: ____
+- Did you avoid mixing up P/E Ratio and Forward P/E? YES/NO: ____
+- Did you write ZERO numbers in your prose assessments? YES/NO: ____
+- Are ALL numbers in tables copied verbatim from prompt? YES/NO: ____
+
+FINAL WARNINGS:
+- Confusing P/E with Forward P/E = IMMEDIATE REJECTION
+- Writing numbers in prose = IMMEDIATE REJECTION
+- Modifying table values = IMMEDIATE REJECTION
+- Inventing ANY data = IMMEDIATE REJECTION""")
         
         # User message
         user_msg = HumanMessage(content=prompt)
