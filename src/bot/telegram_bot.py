@@ -44,12 +44,51 @@ except ImportError as e:
 
 class TelegramBot:
     """Telegram Bot for Kubera Trading System"""
-    
+
+    @staticmethod
+    def escape_markdown_v2(text: str) -> str:
+        """Escape special characters for Telegram MarkdownV2"""
+        # Characters that need to be escaped in MarkdownV2
+        escape_chars = r'_*[]()~`>#+-=|{}.!'
+        for char in escape_chars:
+            text = text.replace(char, f'\\{char}')
+        return text
+
+    @staticmethod
+    def sanitize_markdown(text: str) -> str:
+        """Sanitize Markdown text to prevent parsing errors"""
+        # Remove or escape problematic characters while keeping basic formatting
+        # Replace unmatched asterisks
+        import re
+
+        # Count asterisks and ensure they're paired
+        lines = text.split('\n')
+        sanitized_lines = []
+
+        for line in lines:
+            # Escape single asterisks that aren't part of bold/italic
+            # This is a simplified approach - just remove asterisks if they're causing issues
+            asterisk_count = line.count('*')
+            if asterisk_count % 2 != 0:
+                # Odd number of asterisks - could cause issues
+                # Replace standalone asterisks
+                line = re.sub(r'(?<!\*)\*(?!\*)', '', line)
+
+            # Escape underscores that might interfere
+            # Only keep underscores in URLs or when properly paired
+            underscore_count = line.count('_')
+            if underscore_count % 2 != 0:
+                line = line.replace('_', '\\_')
+
+            sanitized_lines.append(line)
+
+        return '\n'.join(sanitized_lines)
+
     def __init__(self, token: str, allowed_users: Optional[List[int]] = None):
         """Initialize bot with token and optional user whitelist"""
         self.token = token
         self.allowed_users = allowed_users if allowed_users else []
-        
+
         # Initialize pipeline and data provider (optional - only for old commands)
         self.pipeline = None
         self.market_data_provider = None
@@ -353,27 +392,32 @@ Results include: BUY/HOLD/SELL with conviction score & price targets.
         summary = state.get("portfolio_summary", {})
         risk = state.get("risk_assessment", {}).get("portfolio_risk", {})
         research = state.get("research_results", {})
-        
-        # Portfolio Overview
-        message = f"""🤖 **KUBERA PORTFOLIO ANALYSIS**
+
+        # Portfolio Overview - use plain text with emojis (no Markdown parsing issues)
+        message = f"""🤖 KUBERA PORTFOLIO ANALYSIS
 ━━━━━━━━━━━━━━━━━━━━━━
 
-📊 **Portfolio Overview**
+📊 Portfolio Overview
 • Stocks: {summary.get('total_stocks', 0)}
 • Total Value: ${summary.get('total_equity', 0):,.2f}
 • Total P&L: ${summary.get('unrealized_pl', 0):,.2f}
 
-⚠️ **Risk Assessment**
+⚠️ Risk Assessment
 • Risk Level: {risk.get('portfolio_risk_level', 'Unknown')}
 • Risk Score: {risk.get('portfolio_risk_score', 'N/A')}/10
 • Diversification: {risk.get('diversification_grade', 'N/A')}
 
 ━━━━━━━━━━━━━━━━━━━━━━
-🔬 **RECOMMENDATIONS**
+🔬 RECOMMENDATIONS
 """
-        
-        # Send overview
-        await update.message.reply_text(message, parse_mode='Markdown')
+
+        # Send overview - NO parse_mode to avoid any parsing issues
+        try:
+            await update.message.reply_text(message)
+        except Exception as e:
+            logger.error(f"Error sending overview: {e}")
+            # Send minimal fallback
+            await update.message.reply_text("🤖 KUBERA PORTFOLIO ANALYSIS\n\nAnalysis complete. Sending results...")
         
         # Send each stock recommendation
         emoji_map = {
@@ -382,93 +426,90 @@ Results include: BUY/HOLD/SELL with conviction score & price targets.
             "SELL": "🔴",
             "TRIM POSITION": "🟠"
         }
-        
+
         for symbol, result in research.items():
             decision = result.get("decision", "HOLD")
             conviction = result.get("conviction", 5)
             target_price = result.get("target_price", 0)
             rationale = result.get("rationale", "No analysis available")
-            
-            emoji = emoji_map.get(decision, "⚪")
-            
-            stock_msg = f"""
-{emoji} **{symbol}** - {decision}
 
-**Conviction:** {conviction}/10
-"""
+            emoji = emoji_map.get(decision, "⚪")
+
+            # Build header - simple format without Markdown bold to avoid parsing issues
+            header = f"{emoji} {symbol} - {decision}\n\n"
+            header += f"Conviction: {conviction}/10\n"
             if target_price > 0:
-                stock_msg += f"**Target Price:** ${target_price:.2f}\n"
-            
-            # Split rationale into chunks if too long (Telegram limit is 4096 chars per message)
-            stock_msg += f"\n**Detailed Analysis:**\n{rationale}\n"
-            stock_msg += "─" * 30
-            
-            # Send stock message, splitting if too long
+                header += f"Target Price: ${target_price:.2f}\n"
+            header += f"\nDetailed Analysis:\n"
+            header += "─" * 30 + "\n"
+
+            # Combine header and rationale
+            full_message = header + rationale
+
+            # Send stock message, splitting if too long (Telegram limit is 4096 chars)
             try:
-                if len(stock_msg) > 4000:
+                if len(full_message) > 4000:
                     # Split into multiple messages
-                    parts = []
-                    current_part = f"\n{emoji} **{symbol}** - {decision}\n\n**Conviction:** {conviction}/10\n"
-                    if target_price > 0:
-                        current_part += f"**Target Price:** ${target_price:.2f}\n"
-                    current_part += f"\n**Detailed Analysis (Part 1):**\n"
-                    parts.append(current_part)
-                    
+                    # Send header first
+                    await update.message.reply_text(header)
+                    await asyncio.sleep(0.5)
+
                     # Split rationale into chunks
                     remaining = rationale
                     part_num = 1
                     while remaining:
-                        chunk_size = 3500  # Leave room for headers
+                        chunk_size = 3800  # Leave room for headers
                         chunk = remaining[:chunk_size]
                         remaining = remaining[chunk_size:]
-                        
+
                         if part_num == 1:
-                            parts[0] += chunk
+                            part_msg = f"{chunk}"
                         else:
-                            parts.append(f"**{symbol} Analysis (Part {part_num + 1}):**\n{chunk}")
-                        part_num += 1
-                    
-                    # Send each part
-                    for part in parts:
-                        await update.message.reply_text(part, parse_mode='Markdown')
-                        await asyncio.sleep(0.5)  # Small delay between messages
-                else:
-                    await update.message.reply_text(stock_msg, parse_mode='Markdown')
-            except Exception as e:
-                # If markdown fails, send as plain text
-                logger.warning(f"Markdown failed for {symbol}, sending plain text: {e}")
-                plain_msg = stock_msg.replace('*', '').replace('_', '')
-                if len(plain_msg) > 4000:
-                    # Split plain text too
-                    for i in range(0, len(plain_msg), 4000):
-                        await update.message.reply_text(plain_msg[i:i+4000])
+                            part_msg = f"{symbol} Analysis (Part {part_num + 1}):\n{chunk}"
+
+                        await update.message.reply_text(part_msg)
                         await asyncio.sleep(0.5)
+                        part_num += 1
                 else:
-                    await update.message.reply_text(plain_msg)
+                    # Send as single message - NO parse_mode
+                    await update.message.reply_text(full_message)
+
+            except Exception as e:
+                # If sending fails, log and try to send error message
+                logger.error(f"Failed to send analysis for {symbol}: {e}")
+                try:
+                    # Send minimal info
+                    minimal_msg = f"{emoji} {symbol} - {decision}\nConviction: {conviction}/10"
+                    if target_price > 0:
+                        minimal_msg += f"\nTarget: ${target_price:.2f}"
+                    minimal_msg += f"\n\n⚠️ Full analysis too long to display"
+                    await update.message.reply_text(minimal_msg)
+                except Exception as e2:
+                    logger.error(f"Failed to send minimal message for {symbol}: {e2}")
         
         # Final summary with agent evaluation
         duration = state.get("workflow_duration", 0)
         evaluation = state.get("agent_evaluation", {})
-        
-        final_msg = f"""✅ **Analysis Complete**
+
+        final_msg = f"""✅ Analysis Complete
 
 ⏱️ Duration: {duration:.1f}s
 💡 This is not financial advice. Always do your own research."""
-        
+
         # Add agent performance summary if available
         if evaluation:
             overall_pct = evaluation.get("percentage", 0)
             status = evaluation.get("status", "UNKNOWN")
-            
+
             if overall_pct >= 80:
                 performance_emoji = "🌟"
             elif overall_pct >= 70:
                 performance_emoji = "✅"
             else:
                 performance_emoji = "⚠️"
-            
-            final_msg += f"\n\n{performance_emoji} **Agent Performance: {overall_pct:.0f}%** ({status})"
-        
+
+            final_msg += f"\n\n{performance_emoji} Agent Performance: {overall_pct:.0f}% ({status})"
+
         await update.message.reply_text(final_msg)
 
         logger.info("Portfolio analysis results sent to Telegram.")
